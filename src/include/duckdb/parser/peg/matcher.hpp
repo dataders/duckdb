@@ -123,16 +123,17 @@ struct MatcherSuggestion {
 
 struct MatchState {
 	MatchState(vector<MatcherToken> &tokens, vector<MatcherSuggestion> &suggestions, ParseResultAllocator &allocator,
-	           idx_t &max_token_index, bool preserve_identifier_case_p = true, idx_t starting_token_index = 0,
-	           ParserPackratCache *packrat_cache_p = nullptr)
+	           idx_t &max_token_index, bool preserve_identifier_case_p = true, bool capitalize_identifier_p = false,
+	           idx_t starting_token_index = 0, ParserPackratCache *packrat_cache_p = nullptr)
 	    : tokens(tokens), suggestions(suggestions), token_index(starting_token_index), allocator(allocator),
 	      max_token_index(max_token_index), preserve_identifier_case(preserve_identifier_case_p),
-	      packrat_cache(packrat_cache_p) {
+	      capitalize_identifier(capitalize_identifier_p), packrat_cache(packrat_cache_p) {
 	}
 	MatchState(MatchState &state)
 	    : tokens(state.tokens), suggestions(state.suggestions), token_index(state.token_index),
 	      allocator(state.allocator), max_token_index(state.max_token_index),
-	      preserve_identifier_case(state.preserve_identifier_case), packrat_cache(state.packrat_cache) {
+	      preserve_identifier_case(state.preserve_identifier_case), capitalize_identifier(state.capitalize_identifier),
+	      packrat_cache(state.packrat_cache) {
 	}
 
 	vector<MatcherToken> &tokens;
@@ -142,6 +143,7 @@ struct MatchState {
 	ParseResultAllocator &allocator;
 	idx_t &max_token_index;
 	bool preserve_identifier_case = true;
+	bool capitalize_identifier = false;
 	ParserPackratCache *packrat_cache;
 
 	void UpdateMaxTokenIndex() {

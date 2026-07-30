@@ -20,6 +20,7 @@ struct ParserCache;
 
 struct ParserOptions {
 	bool preserve_identifier_case = true;
+	bool capitalize_identifier = false;
 	bool integer_division = false;
 	bool debug_transformer_trampoline_style = false;
 	RegexMatchOperatorSemantics regex_match_operator_semantics = RegexMatchOperatorSemantics::PARTIAL;
