@@ -304,7 +304,10 @@ void Parser::ParseQuery(const string &query_p) {
 		}
 		statements.back()->stmt_location = QueryLocation(statements.back()->stmt_location.offset,
 		                                                 query.size() - statements.back()->stmt_location.offset);
+		auto source_query = make_shared_ptr<const string>(query);
 		for (auto &statement : statements) {
+			statement->source_query = source_query;
+			statement->source_offset = statement->stmt_location.offset;
 			statement->query = query.substr(statement->stmt_location.offset, statement->stmt_location.length);
 			statement->stmt_location = QueryLocation(0, statement->query.size());
 			if (statement->type == StatementType::CREATE_STATEMENT) {

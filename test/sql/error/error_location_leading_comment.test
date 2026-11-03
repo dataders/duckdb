@@ -1,0 +1,56 @@
+# name: test/sql/error/error_location_leading_comment.test
+# description: The LINE X: context of an error must not depend on a comment preceding the statement
+# group: [error]
+
+statement ok
+CREATE TABLE t(id INT);
+
+# control: short leading comment
+statement error
+/* c */
+CREATE VIEW v AS (
+  SELECT no_such_fn(id) AS x FROM t
+)
+----
+<REGEX>:(?s).*LINE 3:   SELECT no_such_fn\(id\) AS x FROM t\n {17}\^+.*
+
+# long block comment (longer than the statement text up to the error)
+statement error
+/* {"app": "dbt", "dbt_version": "2.0.0", "node_id": "model.shop.orders"} */
+CREATE VIEW v AS (
+  SELECT no_such_fn(id) AS x FROM t
+)
+----
+<REGEX>:(?s).*LINE 3:   SELECT no_such_fn\(id\) AS x FROM t\n {17}\^+.*
+
+# long line comment
+statement error
+-- {"app": "dbt", "dbt_version": "2.0.0", "node_id": "model.shop.orders"}
+CREATE VIEW v AS (
+  SELECT no_such_fn(id) AS x FROM t
+)
+----
+<REGEX>:(?s).*LINE 3:   SELECT no_such_fn\(id\) AS x FROM t\n {17}\^+.*
+
+# same statement without comment: line numbers start at 1
+statement error
+CREATE VIEW v AS (
+  SELECT no_such_fn(id) AS x FROM t
+)
+----
+<REGEX>:(?s).*LINE 2:   SELECT no_such_fn\(id\) AS x FROM t\n {17}\^+.*
+
+# comment between two statements of a single string, error in the second statement
+statement error
+SELECT 1; /* a long comment between the two statements of one string */
+SELECT no_such_fn(id) FROM t
+----
+<REGEX>:(?s).*LINE 2: SELECT no_such_fn\(id\) FROM t\n {15}\^+.*
+
+# comment between two statements of a single string, error in the first statement
+statement error
+SELECT no_such_fn(id) FROM t;
+/* a long comment between the two statements of one string */
+SELECT 1
+----
+<REGEX>:(?s).*LINE 1: SELECT no_such_fn\(id\) FROM t;\n {15}\^+.*

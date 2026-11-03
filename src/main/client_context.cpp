@@ -592,7 +592,7 @@ void ClientContext::RemovePreparedStatement(const string &name) {
 unique_ptr<PreparedStatement> ClientContext::Prepare(unique_ptr<SQLStatement> statement) {
 	auto lock = LockContext();
 	// Store the query in case of an error.
-	auto query = statement->query;
+	auto query = statement->GetErrorQuery();
 
 	// Try to prepare.
 	try {
@@ -601,7 +601,7 @@ unique_ptr<PreparedStatement> ClientContext::Prepare(unique_ptr<SQLStatement> st
 		}
 		return PrepareInternal(*lock, std::move(statement));
 	} catch (std::exception &ex) {
-		return ErrorResult<PreparedStatement>(ErrorData(ex), query);
+		return ErrorResult<PreparedStatement>(ErrorData(ex), *query);
 	}
 }
 
@@ -792,7 +792,7 @@ unique_ptr<QueryResult> ClientContext::SubmitStatement(ClientContextLock &lock, 
 		}
 	}
 	// the statement is moved into the query - keep the source text for error reporting
-	auto query = statement->query;
+	auto query = statement->GetErrorQuery();
 	const auto statement_type = statement->type;
 	const bool has_parameters =
 	    !statement->named_param_map.empty() || (parameters.statement_args && !parameters.statement_args->empty());
@@ -812,7 +812,7 @@ unique_ptr<QueryResult> ClientContext::SubmitStatement(ClientContextLock &lock, 
 		}
 	} catch (std::exception &ex) {
 		// preserve extra error data (like query location)
-		return ErrorResult<QueryResult>(ErrorData(ex), query);
+		return ErrorResult<QueryResult>(ErrorData(ex), *query);
 	}
 	if (preprocessed.statements.empty()) {
 		StatementProperties properties;
@@ -829,7 +829,7 @@ unique_ptr<QueryResult> ClientContext::SubmitStatement(ClientContextLock &lock, 
 			auto &db_instance = DatabaseInstance::GetDatabase(*this);
 			ValidChecker::Invalidate(db_instance, error.RawMessage());
 		}
-		return ErrorResult<QueryResult>(std::move(error), query);
+		return ErrorResult<QueryResult>(std::move(error), *query);
 	}
 	active_query->outside_local_transaction = outside_local_transaction;
 
@@ -861,7 +861,7 @@ unique_ptr<QueryResult> ClientContext::SubmitStatement(ClientContextLock &lock, 
 			ValidChecker::Invalidate(db_instance, error.RawMessage());
 		}
 		// other types of exceptions do invalidate the current transaction
-		result = ErrorResult<QueryResult>(std::move(error), query);
+		result = ErrorResult<QueryResult>(std::move(error), *query);
 	}
 	if (handle) { // NOLINT(bugprone-use-after-move): handle is empty once it was handed out as the result
 		// A handle that is not handed out is released without the context lock its Close would take

@@ -141,6 +141,11 @@ bool ParseIterator::PeekInternal() {
 				}
 			}
 			stmt->query = sql.substr(stmt_loc, end_loc - stmt_loc);
+			if (!source) {
+				source = make_shared_ptr<const string>(sql);
+			}
+			stmt->source_query = source;
+			stmt->source_offset = stmt_loc;
 			stmt->stmt_location = QueryLocation(0, stmt->query.size());
 			if (stmt->type == StatementType::CREATE_STATEMENT) {
 				auto &create = stmt->Cast<CreateStatement>();

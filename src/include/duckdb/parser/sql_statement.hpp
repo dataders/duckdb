@@ -38,11 +38,26 @@ public:
 	bool has_anonymous_parameters = false;
 	//! The query text that corresponds to this SQL statement
 	string query;
+	//! The full query string this statement was parsed from, shared by all statements of that string (may be null).
+	//! Expression/table-ref locations are offsets into it, so errors are rendered against it: `query` is only the
+	//! statement's own slice (it starts at the first token and excludes leading comments).
+	shared_ptr<const string> source_query;
+	//! The offset of `query` within `source_query`
+	idx_t source_offset = 0;
 
 protected:
 	SQLStatement(const SQLStatement &other) = default;
 
 public:
+	//! The text that locations in this statement's errors index into: the full source query if `query` is still the
+	//! slice of it that this statement was parsed from, otherwise `query`.
+	shared_ptr<const string> GetErrorQuery() const {
+		if (source_query && source_offset <= source_query->size() &&
+		    source_query->compare(source_offset, query.size(), query) == 0) {
+			return source_query;
+		}
+		return make_shared_ptr<const string>(query);
+	}
 	virtual string ToString() const = 0;
 	//! Create a copy of this SelectStatement
 	DUCKDB_API virtual unique_ptr<SQLStatement> Copy() const = 0;

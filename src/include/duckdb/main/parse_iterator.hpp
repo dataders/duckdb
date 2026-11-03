@@ -80,6 +80,8 @@ private:
 	string sql;
 	bool apply_invalidation_policy;
 	optional_ptr<ClientContextLock> held_lock;
+	//! Shared copy of `sql` handed to every statement for error rendering. Created on the first statement.
+	shared_ptr<const string> source;
 	//! Tokenized view of `sql` and its current position. Populated once on the first Peek.
 	unique_ptr<TokenIterator> token_iterator;
 	//! Single-statement buffer holding the result of the most recent Peek. Cleared by
